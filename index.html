@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartHome Nexus - Pusat Kendali Pintar</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'neon-blue': '0 0 15px rgba(59, 130, 246, 0.5)',
+                        'neon-green': '0 0 15px rgba(16, 185, 129, 0.5)',
+                        'neon-yellow': '0 0 15px rgba(245, 158, 11, 0.5)',
+                        'neon-red': '0 0 15px rgba(239, 68, 68, 0.5)',
+                        'neon-indigo': '0 0 15px rgba(99, 102, 241, 0.5)',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #030712;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(29, 78, 216, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(76, 29, 149, 0.15) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* Animated scanline untuk efek kamera CCTV */
+        @keyframes scanline {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+        .scanline-effect {
+            animation: scanline 8s linear infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen overflow-x-hidden">
+
+    <!-- Wrapper Utama -->
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- SIDEBAR (Navigasi Kiri) -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900/90 backdrop-blur-xl border-r border-slate-800 transition-transform duration-300 -translate-x-full lg:translate-x-0 flex flex-col justify-between">
+            <div class="p-6">
+                <!-- Brand / Logo -->
+                <div class="flex items-center gap-3 mb-8">
+                    <div class="bg-blue-600 p-2.5 rounded-xl shadow-lg shadow-blue-500/30 text-white">
+                        <i data-lucide="home" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-extrabold text-lg tracking-wider bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">NEXUS Smart</h2>
+                        <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-widest">Sistem Operasi Rumah</p>
+                    </div>
+                </div>
+
+                <!-- Menu Navigasi -->
+                <nav class="space-y-1.5">
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-blue-400 bg-blue-500/10 font-medium">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button onclick="switchTab('rooms')" id="nav-rooms" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                        <i data-lucide="door-closed" class="w-5 h-5"></i>
+                        <span>Ruangan</span>
+                    </button>
+                    <button onclick="switchTab('automation')" id="nav-automation" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                        <i data-lucide="cpu" class="w-5 h-5"></i>
+                        <span>Otomatisasi</span>
+                    </button>
+                    <button onclick="switchTab('security')" id="nav-security" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                        <span>Keamanan</span>
+                    </button>
+                    <button onclick="switchTab('energy')" id="nav-energy" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                        <i data-lucide="zap" class="w-5 h-5"></i>
+                        <span>Energi</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Info Akun Administrator & Status Sistem -->
+            <div class="p-6 border-t border-slate-800 bg-slate-950/40">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="relative">
+                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=60" alt="Avatar Admin" class="w-10 h-10 rounded-full border border-slate-700 object-cover">
+                        <div class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-slate-950 rounded-full"></div>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-300">Saskia Putri</p>
+                        <p class="text-[10px] text-emerald-400 flex items-center gap-1">
+                            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                            Sistem Online
+                        </p>
+                    </div>
+                </div>
+                <div class="text-[10px] text-slate-500 flex justify-between">
+                    <span>IP: 192.168.1.100</span>
+                    <span>v2.5-Live</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- AREA UTAMA CONTENT (Scrollable) -->
+        <main class="flex-1 lg:ml-64 flex flex-col h-full overflow-y-auto">
+            
+            <!-- HEADER MOBILE & DESKTOP -->
+            <header class="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/80 px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3 lg:gap-0">
+                    <!-- Tombol Burger Menu Mobile -->
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                    <div>
+                        <h1 id="greeting-title" class="text-xl lg:text-2xl font-bold tracking-tight text-white">Selamat Pagi, Saskia</h1>
+                        <p class="text-xs text-slate-400">Seluruh sistem beroperasi dalam status aman.</p>
+                    </div>
+                </div>
+
+                <!-- Cuaca, Lokasi, dan Jam Real-time -->
+                <div class="flex items-center gap-4 lg:gap-6">
+                    <div class="hidden sm:flex items-center gap-3 bg-slate-900/60 px-4 py-2 rounded-xl border border-slate-800">
+                        <div class="text-amber-400">
+                            <i data-lucide="sun" class="w-5 h-5 animate-pulse"></i>
+                        </div>
+                        <div class="text-left text-xs">
+                            <p class="font-semibold">Jakarta, ID</p>
+                            <p class="text-slate-400 text-[10px]">Cerah Berawan • 31°C</p>
+                        </div>
+                    </div>
+
+                    <div class="text-right">
+                        <div id="live-clock" class="text-lg font-bold tracking-widest text-white font-mono">10:24:19</div>
+                        <div id="live-date" class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Rabu, 17 Juni 2026</div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- TABS WRAPPER -->
+            <div class="flex-1 p-6 space-y-8 max-w-7xl w-full mx-auto">
+                
+                <!-- TAB 1: DASHBOARD -->
+                <section id="tab-dashboard" class="space-y-8 block">
+                    
+                    <!-- KARTU STATUS KINERJA / METRIK UTAMA -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        
+                        <!-- Card Suhu Dalam Rumah -->
+                        <div class="bg-slate-900/40 border border-slate-800 p-5 rounded-2xl relative overflow-hidden group hover:border-blue-500/30 transition-all duration-300">
+                            <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-blue-500/5 rounded-full blur-xl group-hover:bg-blue-500/10 transition-colors"></div>
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="bg-blue-500/10 text-blue-400 p-3 rounded-xl">
+                                    <i data-lucide="thermometer" class="w-6 h-6"></i>
+                                </span>
+                                <span class="text-xs bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-full font-medium flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Stabil
+                                </span>
+                            </div>
+                            <h3 class="text-sm font-medium text-slate-400">Suhu Rata-rata</h3>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span id="stat-temp" class="text-3xl font-extrabold text-white">24.5°C</span>
+                                <span class="text-xs text-slate-500">Target 23°C</span>
+                            </div>
+                        </div>
+
+                        <!-- Card Kelembaban -->
+                        <div class="bg-slate-900/40 border border-slate-800 p-5 rounded-2xl relative overflow-hidden group hover:border-indigo-500/30 transition-all duration-300">
+                            <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-indigo-500/5 rounded-full blur-xl group-hover:bg-indigo-500/10 transition-colors"></div>
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="bg-indigo-500/10 text-indigo-400 p-3 rounded-xl">
+                                    <i data-lucide="droplets" class="w-6 h-6"></i>
+                                </span>
+                                <span class="text-xs bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-full font-medium flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Optimal
+                                </span>
+                            </div>
+                            <h3 class="text-sm font-medium text-slate-400">Kelembaban Udara</h3>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span id="stat-humidity" class="text-3xl font-extrabold text-white">58%</span>
+                                <span class="text-xs text-slate-500">Nyaman</span>
+                            </div>
+                        </div>
+
+                        <!-- Card Konsumsi Energi Hari Ini -->
+                        <div class="bg-slate-900/40 border border-slate-800 p-5 rounded-2xl relative overflow-hidden group hover:border-amber-500/30 transition-all duration-300">
+                            <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-amber-500/5 rounded-full blur-xl group-hover:bg-amber-500/10 transition-colors"></div>
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="bg-amber-500/10 text-amber-400 p-3 rounded-xl">
+                                    <i data-lucide="zap" class="w-6 h-6"></i>
+                                </span>
+                                <span class="text-xs bg-amber-500/10 text-amber-400 px-2.5 py-1 rounded-full font-medium">
+                                    Beban: <span id="realtime-load">2.4</span> kW
+                                </span>
+                            </div>
+                            <h3 class="text-sm font-medium text-slate-400">Konsumsi Hari Ini</h3>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span id="stat-energy" class="text-3xl font-extrabold text-white">12.8 kWh</span>
+                                <span class="text-xs text-red-400 flex items-center gap-0.5">+4.2%</span>
+                            </div>
+                        </div>
+
+                        <!-- Card Perangkat Aktif -->
+                        <div class="bg-slate-900/40 border border-slate-800 p-5 rounded-2xl relative overflow-hidden group hover:border-emerald-500/30 transition-all duration-300">
+                            <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl group-hover:bg-emerald-500/10 transition-colors"></div>
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="bg-emerald-500/10 text-emerald-400 p-3 rounded-xl">
+                                    <i data-lucide="power" class="w-6 h-6"></i>
+                                </span>
+                                <span class="text-xs bg-indigo-500/10 text-indigo-400 px-2.5 py-1 rounded-full font-medium">
+                                    Total: 12 Alat
+                                </span>
+                            </div>
+                            <h3 class="text-sm font-medium text-slate-400">Perangkat Aktif</h3>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span id="stat-active-devices" class="text-3xl font-extrabold text-white">6 / 12</span>
+                                <span class="text-xs text-slate-500 font-medium">Berjalan lancar</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PANEL KONTROL CEPAT PERANGKAT -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        
+                        <!-- SISI KIRI: PANEL KONTROL UTAMA -->
+                        <div class="lg:col-span-2 space-y-6">
+                            <div class="flex items-center justify-between">
+                                <h2 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                                    <i data-lucide="sliders" class="w-5 h-5 text-blue-500"></i>
+                                    Kontrol Cepat Perangkat
+                                </h2>
+                                <div class="flex gap-2">
+                                    <button onclick="allLightsOff()" class="text-xs font-semibold px-3 py-1.5 bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white rounded-lg transition-all border border-slate-700">Matikan Semua Lampu</button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                
+                                <!-- DEVICE 1: AC RUANG TAMU -->
+                                <div class="bg-slate-900/30 border border-slate-800/80 p-5 rounded-2xl flex flex-col justify-between hover:border-slate-700 transition-all duration-200">
+                                    <div class="flex justify-between items-start">
+                                        <div class="flex items-center gap-3">
+                                            <div id="icon-container-ac" class="p-3 rounded-xl bg-slate-800 text-slate-400 transition-all duration-300">
+                                                <i data-lucide="wind" class="w-5 h-5"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-bold text-slate-200">AC Ruang Tamu</h4>
+                                                <p id="sub-ac" class="text-[10px] text-slate-500">Status: Nonaktif</p>
+                                            </div>
+                                        </div>
+                                        <!-- Toggle Switch -->
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" id="toggle-ac" class="sr-only peer" onchange="handleAcToggle(this)">
+                                            <div class="w-11 h-6 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600 peer-checked:after:bg-white"></div>
+                                        </label>
+                                    </div>
+
+                                    <div class="mt-6 pt-4 border-t border-slate-800/80">
+                                        <div class="flex justify-between items-center text-xs text-slate-400 mb-2">
+                                            <span>Suhu Target</span>
+                                            <span class="font-bold text-blue-400" id="ac-temp-val">22°C</span>
+                                        </div>
+                                        <input type="range" id="ac-slider" min="16" max="30" value="22" class="w-full accent-blue-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg appearance-none" oninput="updateAcTemp(this.value)" disabled>
+                                    </div>
+                                </div>
+
+                                <!-- DEVICE 2: LAMPU UTAMA RUANG TAMU -->
+                                <div class="bg-slate-900/30 border border-slate-800/80 p-5 rounded-2xl flex flex-col justify-between hover:border-slate-700 transition-all duration-200">
+                                    <div class="flex justify-between items-start">
+                                        <div class="flex items-center gap-3">
+                                            <div id="icon-container-light-living" class="p-3 rounded-xl bg-slate-800 text-slate-400 transition-all duration-300">
+                                                <i data-lucide="lightbulb" class="w-5 h-5"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-bold text-slate-200">Lampu Ruang Tamu</h4>
+                                                <p id="sub-light-living" class="text-[10px] text-slate-500">Status: Nonaktif</p>
+                                            </div>
+                                        </div>
+                                        <!-- Toggle Switch -->
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" id="toggle-light-living" class="sr-only peer" onchange="handleLightToggle('living', this)">
+                                            <div class="w-11 h-6 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500 peer-checked:after:bg-white"></div>
+                                        </label>
+                                    </div>
+
+                                    <div class="mt-6 pt-4 border-t border-slate-800/80">
+                                        <div class="flex justify-between items-center text-xs text-slate-400 mb-2">
+                                            <span>Kecerahan</span>
+                                            <span class="font-bold text-amber-400" id="light-living-val">70%</span>
+                                        </div>
+                                        <input type="range" id="light-living-slider" min="10" max="100" value="70" class="w-full accent-amber-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg appearance-none" oninput="updateLightBrightness('living', this.value)" disabled>
+                                    </div>
+                                </div>
+
+                                <!-- DEVICE 3: LAMPU KAMAR TIDUR UTAMA -->
+                                <div class="bg-slate-900/30 border border-slate-800/80 p-5 rounded-2xl flex flex-col justify-between hover:border-slate-700 transition-all duration-200">
+                                    <div class="flex justify-between items-start">
+                                        <div class="flex items-center gap-3">
+                                            <div id="icon-container-light-bed" class="p-3 rounded-xl bg-slate-800 text-slate-400 transition-all duration-300">
+                                                <i data-lucide="lightbulb" class="w-5 h-5"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-bold text-slate-200">Lampu Kamar Utama</h4>
+                                                <p id="sub-light-bed" class="text-[10px] text-slate-500">Status: Nonaktif</p>
+                                            </div>
+                                        </div>
+                                        <!-- Toggle Switch -->
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" id="toggle-light-bed" class="sr-only peer" onchange="handleLightToggle('bed', this)">
+                                            <div class="w-11 h-6 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500 peer-checked:after:bg-white"></div>
+                                        </label>
+                                    </div>
+
+                                    <div class="mt-6 pt-4 border-t border-slate-800/80">
+                                        <div class="flex justify-between items-center text-xs text-slate-400 mb-2">
+                                            <span>Kecerahan</span>
+                                            <span class="font-bold text-amber-400" id="light-bed-val">100%</span>
+                                        </div>
+                                        <input type="range" id="light-bed-slider" min="10" max="100" value="100" class="w-full accent-amber-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg appearance-none" oninput="updateLightBrightness('bed', this.value)" disabled>
+                                    </div>
+                                </div>
+
+                                <!-- DEVICE 4: AIR PURIFIER -->
+                                <div class="bg-slate-900/30 border border-slate-800/80 p-5 rounded-2xl flex flex-col justify-between hover:border-slate-700 transition-all duration-200">
+                                    <div class="flex justify-between items-start">
+                                        <div class="flex items-center gap-3">
+                                            <div id="icon-container-purifier" class="p-3 rounded-xl bg-emerald-500 text-white shadow-neon-green transition-all duration-300">
+                                                <i data-lucide="leaf" class="w-5 h-5"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-bold text-slate-200">Pembersih Udara</h4>
+                                                <p id="sub-purifier" class="text-[10px] text-slate-500">Status: Aktif</p>
+                                            </div>
+                                        </div>
+                                        <!-- Toggle Switch -->
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" id="toggle-purifier" class="sr-only peer" onchange="handlePurifierToggle(this)" checked>
+                                            <div class="w-11 h-6 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500 peer-checked:after:bg-white"></div>
+                                        </label>
+                                    </div>
+
+                                    <div class="mt-6 pt-4 border-t border-slate-800/80 flex justify-between items-center text-xs">
+                                        <span class="text-slate-400">Kualitas Udara Kamar:</span>
+                                        <span class="px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 font-bold" id="air-quality-label">Sangat Baik (12 AQI)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SISI KANAN: GRAFIK MONITORING DAN LOG KEJADIAN -->
+                        <div class="space-y-6">
+                            <h2 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                                <i data-lucide="activity" class="w-5 h-5 text-indigo-500"></i>
+                                Aktivitas & Log Sistem
+                            </h2>
+
+                            <!-- Mini Chart Container -->
+                            <div class="bg-slate-900/40 border border-slate-800 p-5 rounded-2xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Konsumsi Energi Live (W)</h4>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+                                </div>
+                                <div class="h-44">
+                                    <canvas id="liveChart"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Log Riwayat Sederhana -->
+                            <div class="bg-slate-900/40 border border-slate-800 p-5 rounded-2xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Aktivitas Terbaru</h4>
+                                    <button onclick="clearLogs()" class="text-[10px] text-slate-400 hover:text-white underline">Hapus</button>
+                                </div>
+                                <div id="log-container" class="space-y-3 max-h-40 overflow-y-auto pr-1">
+                                    <!-- Log dinamis akan disisipkan di sini -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 2: RUANGAN -->
+                <section id="tab-rooms" class="space-y-6 hidden">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-2xl font-bold tracking-tight text-white">Denah & Manajemen Ruangan</h2>
+                            <p class="text-xs text-slate-400">Kelola status kelistrikan tiap ruangan secara menyeluruh dan interaktif.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        
+                        <!-- Ruang Tamu Detail -->
+                        <div class="bg-slate-900/40 border border-slate-800 rounded-2xl overflow-hidden hover:border-slate-700 transition-all duration-300">
+                            <div class="h-36 bg-slate-800 relative flex items-center justify-center">
+                                <div class="absolute inset-0 opacity-20 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=400&auto=format&fit=crop&q=60');"></div>
+                                <i data-lucide="sofa" class="w-12 h-12 text-blue-400 relative z-10"></i>
+                            </div>
+                            <div class="p-5 space-y-4">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h3 class="font-bold text-lg text-white">Ruang Tamu</h3>
+                                        <p class="text-xs text-slate-400">3 Perangkat Terpasang</p>
+                                    </div>
+                                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-400">Suhu: 24.5°C</span>
+                                </div>
+                                <hr class="border-slate-800">
+                                <div class="space-y-3">
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-slate-400">Lampu Utama</span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-slate-500 text-xs font-semibold" id="room-status-living-light">Mati</span>
+                                            <button onclick="toggleRoomDevice('living', 'light')" class="text-xs text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 px-2 py-1 rounded">Ubah</button>
+                                        </div>
+                                    </div>
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-slate-400">Air Conditioner (AC)</span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-slate-500 text-xs font-semibold" id="room-status-living-ac">Mati</span>
+                                            <button onclick="toggleRoomDevice('living', 'ac')" class="text-xs text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 px-2 py-1 rounded">Ubah</button>
+                                        </div>
+                                    </div>
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-slate-400">Smart TV</span>
+                                        <span class="text-emerald-400 font-semibold text-xs">Siaga (Standby)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Kamar Utama Detail -->
+                        <div class="bg-slate-900/40 border border-slate-800 rounded-2xl overflow-hidden hover:border-slate-700 transition-all duration-300">
+                            <div class="h-36 bg-slate-800 relative flex items-center justify-center">
+                                <div class="absolute inset-0 opacity-20 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=400&auto=format&fit=crop&q=60');"></div>
+                                <i data-lucide="bed-double" class="w-12 h-12 text-amber-400 relative z-10"></i>
+                            </div>
+                            <div class="p-5 space-y-4">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h3 class="font-bold text-lg text-white">Kamar Tidur Utama</h3>
+                                        <p class="text-xs text-slate-400">2 Perangkat Terpasang</p>
+                                    </div>
+                                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-400">Suhu: 22.0°C</span>
+                                </div>
+                                <hr class="border-slate-800">
+                                <div class="space-y-3">
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-slate-400">Lampu Utama</span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-slate-500 text-xs font-semibold" id="room-status-bed-light">Mati</span>
+                                            <button onclick="toggleRoomDevice('bed', 'light')" class="text-xs text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 px-2 py-1 rounded">Ubah</button>
+                                        </div>
+                                    </div>
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-slate-400">Pembersih Udara (Purifier)</span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-emerald-400 text-xs font-semibold" id="room-status-purifier">Aktif</span>
+                                            <button onclick="toggleRoomDevice('purifier', 'power')" class="text-xs text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 px-2 py-1 rounded">Ubah</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dapur & Makan Detail -->
+                        <div class="bg-slate-900/40 border border-slate-800 rounded-2xl overflow-hidden hover:border-slate-700 transition-all duration-300">
+                            <div class="h-36 bg-slate-800 relative flex items-center justify-center">
+                                <div class="absolute inset-0 opacity-20 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=400&auto=format&fit=crop&q=60');"></div>
+                                <i data-lucide="chef-hat" class="w-12 h-12 text-emerald-400 relative z-10"></i>
+                            </div>
+                            <div class="p-5 space-y-4">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h3 class="font-bold text-lg text-white">Dapur & Ruang Makan</h3>
+                                        <p class="text-xs text-slate-400">3 Perangkat Terpasang</p>
+                                    </div>
+                                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 font-bold">Aman</span>
+                                </div>
+                                <hr class="border-slate-800">
+                                <div class="space-y-3">
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-slate-400">Kulkas Pintar</span>
+                                        <span class="text-emerald-400 text-xs font-semibold">Aktif (Suhu 4°C)</span>
+                                    </div>
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-slate-400">Lampu Dapur</span>
+                                        <span class="text-slate-500 text-xs font-semibold">Nonaktif</span>
+                                    </div>
+                                    <div class="flex justify-between items-center text-sm">
+                                        <span class="text-slate-400">Detektor Kebocoran Gas</span>
+                                        <span class="text-emerald-400 text-xs font-semibold flex items-center gap-1">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Aman (0 ppm)
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: OTOMATISASI -->
+                <section id="tab-automation" class="space-y-6 hidden">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-2xl font-bold tracking-tight text-white">Skenario Otomatisasi (Penjadwalan)</h2>
+                            <p class="text-xs text-slate-400">Atur aksi otomatis berdasarkan jadwal waktu atau pemicu sensor secara dinamis.</p>
+                        </div>
+                        <button onclick="addSchedule()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-lg shadow-blue-500/20 transition-all">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Tambah Jadwal
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="schedules-grid">
+                        
+                        <!-- Skenario Otomatis 1 -->
+                        <div class="bg-slate-900/40 border border-slate-800 p-5 rounded-2xl flex justify-between items-start hover:border-slate-700 transition-all duration-200">
+                            <div class="flex gap-4">
+                                <div class="bg-indigo-500/10 text-indigo-400 p-3 rounded-xl">
+                                    <i data-lucide="sun-moon" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-white text-lg">Mode Selamat Malam</h3>
+                                    <p class="text-xs text-slate-400 mb-2">Setiap Hari pukul 22:00 WIB</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <span class="text-[10px] bg-slate-850 text-slate-300 px-2 py-0.5 rounded border border-slate-800">Matikan Semua Lampu</span>
+                                        <span class="text-[10px] bg-slate-850 text-slate-300 px-2 py-0.5 rounded border border-slate-800">Suhu AC Kamar 20°C</span>
+                                        <span class="text-[10px] bg-red-500/10 text-red-400 px-2 py-0.5 rounded font-medium">Kunci Pintu Aktif</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" class="sr-only peer" checked onchange="toggleSchedule(this, 'Selamat Malam')">
+                                <div class="w-11 h-6 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600 peer-checked:after:bg-white"></div>
+                            </label>
+                        </div>
+
+                        <!-- Skenario Otomatis 2 -->
+                        <div class="bg-slate-900/40 border border-slate-800 p-5 rounded-2xl flex justify-between items-start hover:border-slate-700 transition-all duration-200">
+                            <div class="flex gap-4">
+                                <div class="bg-amber-500/10 text-amber-400 p-3 rounded-xl">
+                                    <i data-lucide="sunrise" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-white text-lg">Pagi Hari Bersiap</h3>
+                                    <p class="text-xs text-slate-400 mb-2">Setiap Hari pukul 06:00 WIB</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <span class="text-[10px] bg-slate-850 text-slate-300 px-2 py-0.5 rounded border border-slate-800">Buka Tirai</span>
+                                        <span class="text-[10px] bg-slate-850 text-slate-300 px-2 py-0.5 rounded border border-slate-800">Matikan AC</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" class="sr-only peer" checked onchange="toggleSchedule(this, 'Pagi Hari Bersiap')">
+                                <div class="w-11 h-6 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600 peer-checked:after:bg-white"></div>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 4: KEAMANAN -->
+                <section id="tab-security" class="space-y-6 hidden">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-2xl font-bold tracking-tight text-white">Sistem & Kamera Keamanan</h2>
+                            <p class="text-xs text-slate-400">Pantau gerak-gerik dan status kunci pengaman rumah secara *real-time*.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="lockAllDoors()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-lg shadow-red-500/20 transition-all">
+                                <i data-lucide="lock" class="w-4 h-4"></i> Kunci Semua Akses
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        
+                        <!-- CCTV Cam Feed Simulator -->
+                        <div class="lg:col-span-2 space-y-4">
+                            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden relative">
+                                <!-- CCTV Frame Header -->
+                                <div class="bg-slate-950 px-5 py-3 flex justify-between items-center border-b border-slate-800">
+                                    <span class="text-xs font-semibold text-slate-300 flex items-center gap-2">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping"></span>
+                                        LIVE: CAM_01 - TERAS DEPAN
+                                    </span>
+                                    <span class="text-[10px] bg-slate-800 px-2 py-0.5 rounded text-slate-400 font-mono">1080p 30FPS</span>
+                                </div>
+
+                                <!-- CCTV Canvas Output -->
+                                <div class="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden">
+                                    <canvas id="cctvCanvas" class="w-full h-full"></canvas>
+                                    
+                                    <!-- Efek Scanline Berjalan -->
+                                    <div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-emerald-500/5 to-transparent h-1/2 w-full scanline-effect"></div>
+                                    
+                                    <!-- HUD Text OSD -->
+                                    <div class="absolute top-4 left-4 text-xs font-mono text-emerald-400 drop-shadow">
+                                        <p>REC: ON</p>
+                                        <p>DATE: 2026/06/17</p>
+                                        <p id="cctv-timestamp">TIME: 10:24:19</p>
+                                    </div>
+
+                                    <!-- HUD Indicators -->
+                                    <div class="absolute bottom-4 right-4 flex gap-2">
+                                        <span id="motion-detector-badge" class="bg-black/60 backdrop-blur px-2.5 py-1 rounded text-[10px] text-emerald-400 font-mono transition-all">MOTION: STANDBY</span>
+                                    </div>
+                                </div>
+
+                                <!-- CCTV Control Controls -->
+                                <div class="bg-slate-950 p-4 flex gap-4 justify-between items-center border-t border-slate-800 text-xs">
+                                    <span class="text-slate-400">Uji Detektor Keamanan:</span>
+                                    <button onclick="triggerMotionAlert()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-1.5 rounded-lg transition-all">Simulasikan Deteksi Gerak</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel Kunci Rumah Digital -->
+                        <div class="space-y-6">
+                            <div class="bg-slate-900/40 border border-slate-800 p-5 rounded-2xl">
+                                <h3 class="font-bold text-white mb-4">Gerbang & Akses Masuk</h3>
+                                <div class="space-y-4">
+                                    <!-- Lock 1 -->
+                                    <div class="flex items-center justify-between p-3 bg-slate-950/40 rounded-xl border border-slate-800 hover:border-slate-700 transition-all">
+                                        <div class="flex items-center gap-3">
+                                            <span id="lock-icon-gate" class="bg-red-500/10 text-red-400 p-2.5 rounded-lg">
+                                                <i data-lucide="lock" class="w-5 h-5"></i>
+                                            </span>
+                                            <div>
+                                                <h4 class="text-sm font-bold text-slate-200">Pagar Depan</h4>
+                                                <p id="lock-status-gate" class="text-[10px] text-red-400">Terkunci</p>
+                                            </div>
+                                        </div>
+                                        <button onclick="toggleLock('gate')" class="text-xs bg-slate-850 hover:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-750 font-semibold text-slate-300 transition-all">Ubah</button>
+                                    </div>
+
+                                    <!-- Lock 2 -->
+                                    <div class="flex items-center justify-between p-3 bg-slate-950/40 rounded-xl border border-slate-800 hover:border-slate-700 transition-all">
+                                        <div class="flex items-center gap-3">
+                                            <span id="lock-icon-main" class="bg-red-500/10 text-red-400 p-2.5 rounded-lg">
+                                                <i data-lucide="lock" class="w-5 h-5"></i>
+                                            </span>
+                                            <div>
+                                                <h4 class="text-sm font-bold text-slate-200">Pintu Utama</h4>
+                                                <p id="lock-status-main" class="text-[10px] text-red-400">Terkunci</p>
+                                            </div>
+                                        </div>
+                                        <button onclick="toggleLock('main')" class="text-xs bg-slate-850 hover:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-750 font-semibold text-slate-300 transition-all">Ubah</button>
+                                    </div>
+
+                                    <!-- Lock 3 -->
+                                    <div class="flex items-center justify-between p-3 bg-slate-950/40 rounded-xl border border-slate-800 hover:border-slate-700 transition-all">
+                                        <div class="flex items-center gap-3">
+                                            <span id="lock-icon-back" class="bg-emerald-500/10 text-emerald-400 p-2.5 rounded-lg">
+                                                <i data-lucide="unlock" class="w-5 h-5"></i>
+                                            </span>
+                                            <div>
+                                                <h4 class="text-sm font-bold text-slate-200">Pintu Belakang</h4>
+                                                <p id="lock-status-back" class="text-[10px] text-emerald-400">Terbuka</p>
+                                            </div>
+                                        </div>
+                                        <button onclick="toggleLock('back')" class="text-xs bg-slate-850 hover:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-750 font-semibold text-slate-300 transition-all">Ubah</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 5: ENERGI -->
+                <section id="tab-energy" class="space-y-6 hidden">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-2xl font-bold tracking-tight text-white">Analisis Penggunaan Energi</h2>
+                            <p class="text-xs text-slate-400">Pantau efisiensi kelistrikan untuk mengurangi emisi dan biaya bulanan.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Chart Mingguan -->
+                        <div class="bg-slate-900/40 border border-slate-800 p-6 rounded-2xl md:col-span-2">
+                            <h3 class="font-bold text-slate-200 mb-4 text-sm uppercase tracking-wider flex items-center gap-2">
+                                <i data-lucide="bar-chart-2" class="w-4 h-4 text-blue-500"></i>
+                                Riwayat Konsumsi Mingguan (kWh)
+                            </h3>
+                            <div class="h-64">
+                                <canvas id="weeklyEnergyChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Breakdown Perangkat -->
+                        <div class="bg-slate-900/40 border border-slate-800 p-6 rounded-2xl">
+                            <h3 class="font-bold text-slate-200 mb-4 text-sm uppercase tracking-wider flex items-center gap-2">
+                                <i data-lucide="pie-chart" class="w-4 h-4 text-indigo-500"></i>
+                                Beban per Jenis Beban
+                            </h3>
+                            <div class="h-64 relative flex items-center justify-center">
+                                <canvas id="deviceEnergyChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Tips Hemat Energi -->
+                        <div class="bg-slate-900/40 border border-slate-800 p-6 rounded-2xl space-y-4">
+                            <h3 class="font-bold text-slate-200 flex items-center gap-2">
+                                <i data-lucide="lightbulb" class="w-5 h-5 text-amber-500"></i>
+                                Optimasi Rekomendasi AI
+                            </h3>
+                            <div class="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-start gap-3">
+                                <div class="bg-emerald-500 text-slate-950 p-2 rounded-lg">
+                                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-emerald-400 text-sm">Strategi Penghematan Kamar</h4>
+                                    <p class="text-xs text-slate-300 mt-1">Sistem mendeteksi bahwa mematikan Lampu Kamar pada jam 08:00 WIB secara konsisten berpotensi menghemat tagihan Anda sebesar Rp 45.000,- per bulan.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Statistik Global -->
+                        <div class="bg-slate-900/40 border border-slate-800 p-6 rounded-2xl flex flex-col justify-between">
+                            <h3 class="font-bold text-slate-200 mb-2">Metrik Efisiensi</h3>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="p-3 bg-slate-950/40 border border-slate-850 rounded-xl">
+                                    <p class="text-xs text-slate-400">Prediksi Tagihan Bulan Ini</p>
+                                    <p class="text-lg font-extrabold text-white mt-1">Rp 742.500</p>
+                                </div>
+                                <div class="p-3 bg-slate-950/40 border border-slate-850 rounded-xl">
+                                    <p class="text-xs text-slate-400">Emisi Karbon Tertekan</p>
+                                    <p class="text-lg font-extrabold text-emerald-400 mt-1">14.8 Kg CO2</p>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-4">*Data dihitung berdasarkan rata-rata penggunaan listrik pintar di Jakarta.</p>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- TOAST NOTIFICATION WRAPPER -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 space-y-3 pointer-events-none max-w-sm w-full">
+        <!-- Toast dinamis akan diinjeksikan di sini -->
+    </div>
+
+    <!-- MODAL POPUP JADWAL KUSTOM -->
+    <div id="custom-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl overflow-hidden shadow-2xl">
+            <div class="bg-slate-950 px-6 py-4 flex justify-between items-center border-b border-slate-800">
+                <h3 class="font-bold text-white text-md flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5 text-blue-500"></i>
+                    Buat Jadwal Otomatis Baru
+                </h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-xs">
+                <div>
+                    <label class="block text-slate-400 mb-1.5 font-semibold">Nama Jadwal / Aturan</label>
+                    <input type="text" id="sched-name" placeholder="Misal: Siram Kebun Otomatis" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-slate-400 mb-1.5 font-semibold">Waktu Eksekusi</label>
+                        <input type="time" id="sched-time" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1.5 font-semibold">Pengulangan</label>
+                        <select id="sched-repeat" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-blue-500">
+                            <option value="Setiap Hari">Setiap Hari</option>
+                            <option value="Hari Kerja">Senin - Jumat</option>
+                            <option value="Akhir Pekan">Sabtu - Minggu</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1.5 font-semibold">Pilih Aksi Perangkat</label>
+                    <select id="sched-action" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-blue-500">
+                        <option value="Matikan Semua Lampu">Matikan Semua Lampu</option>
+                        <option value="Nyalakan Lampu Ruang Tamu">Nyalakan Lampu Ruang Tamu</option>
+                        <option value="Aktifkan AC pada 18°C">Aktifkan AC pada 18°C</option>
+                        <option value="Aktifkan Pengunci Pintu">Aktifkan Pengunci Pintu</option>
+                    </select>
+                </div>
+            </div>
+            <div class="bg-slate-950 p-4 border-t border-slate-800 flex justify-end gap-3 text-xs">
+                <button onclick="closeModal()" class="bg-slate-850 hover:bg-slate-800 text-slate-300 font-semibold px-4 py-2 rounded-lg border border-slate-700 transition-all">Batalkan</button>
+                <button onclick="submitSchedule()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg transition-all">Simpan Jadwal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGIKA JAVASCRIPT & TELEMETRI SIMULASI -->
+    <script>
+        // State Sistem Smart Home Global
+        const state = {
+            ac: {
+                active: false,
+                temp: 22
+            },
+            lights: {
+                living: {
+                    active: false,
+                    brightness: 70
+                },
+                bed: {
+                    active: false,
+                    brightness: 100
+                }
+            },
+            purifier: {
+                active: true,
+                aqi: 12
+            },
+            locks: {
+                gate: true, // true = terkunci, false = terbuka
+                main: true,
+                back: false
+            },
+            telemetry: {
+                avgTemp: 24.5,
+                humidity: 58,
+                energyAcc: 12.8,
+                currentLoad: 2.4
+            }
+        };
+
+        // Inisialisasi Pustaka Lucide Icons & Chart.js
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initCharts();
+            initCCTVCanvas();
+            updateLiveTime();
+            setInterval(updateLiveTime, 1000);
+            
+            // Simulasikan Pembaruan Telemetri Sensor Real-Time
+            setInterval(runTelemetrySimulation, 3000);
+
+            // Tambahkan beberapa log awal sebagai demonstrasi aktivitas
+            addLog("Keamanan", "Sistem SmartHome Nexus diaktifkan.");
+            addLog("Koneksi", "Semua 12 perangkat terhubung dengan IP lokal.");
+        });
+
+        // Pengelolaan Waktu & Tanggal Real-Time
+        function updateLiveTime() {
+            const now = new Date();
+            
+            // Format waktu
+            const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
+            document.getElementById('live-clock').innerText = timeStr;
+            
+            // Format tanggal Indonesia
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const dateStr = now.toLocaleDateString('id-ID', options);
+            document.getElementById('live-date').innerText = dateStr;
+
+            // Sapaan adaptif berdasarkan waktu
+            const hour = now.getHours();
+            let greet = "Selamat Malam";
+            if (hour >= 5 && hour < 11) greet = "Selamat Pagi";
+            else if (hour >= 11 && hour < 15) greet = "Selamat Siang";
+            else if (hour >= 15 && hour < 19) greet = "Selamat Sore";
+            document.getElementById('greeting-title').innerText = `${greet}, Saskia`;
+
+            // CCTV Timestamp sync
+            const cctvTime = document.getElementById('cctv-timestamp');
+            if (cctvTime) {
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                cctvTime.innerText = `TIME: ${year}/${month}/${day} ${timeStr}`;
+            }
+        }
+
+        // Penanganan Perpindahan Tab Navigasi
+        function switchTab(tabId) {
+            // Sembunyikan semua tab
+            ['dashboard', 'rooms', 'automation', 'security', 'energy'].forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                if (el) {
+                    el.classList.add('hidden');
+                    el.classList.remove('block');
+                }
+            });
+
+            // Tampilkan tab target
+            const targetSection = document.getElementById(`tab-${tabId}`);
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+                targetSection.classList.add('block');
+            }
+
+            // Atur gaya aktif pada tombol sidebar
+            const navButtons = document.querySelectorAll('.nav-btn');
+            navButtons.forEach(btn => {
+                btn.className = "nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50";
+            });
+
+            // Aktifkan tombol yang dipilih
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) {
+                activeBtn.className = "nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-blue-400 bg-blue-500/10 font-medium";
+            }
+
+            // Muat ulang ikon Lucide
+            lucide.createIcons();
+
+            // Sembunyikan sidebar di seluler saat berpindah tab
+            if (window.innerWidth < 1024) {
+                toggleSidebar(false);
+            }
+        }
+
+        // Toggle Sidebar Navigasi pada Mobile
+        function toggleSidebar(forceState) {
+            const sidebar = document.getElementById('sidebar');
+            const isHidden = sidebar.classList.contains('-translate-x-full');
+            
+            if (forceState !== undefined) {
+                if (forceState) {
+                    sidebar.classList.remove('-translate-x-full');
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                }
+            } else {
+                if (isHidden) {
+                    sidebar.classList.remove('-translate-x-full');
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                }
+            }
+        }
+
+        // Inisialisasi Grafik Chart.js
+        let liveEnergyChartInstance;
+        let weeklyEnergyChartInstance;
+        let deviceEnergyChartInstance;
+
+        function initCharts() {
+            // 1. Live Daya (Dashboard)
+            const ctxLive = document.getElementById('liveChart').getContext('2d');
+            const labelsLive = [];
+            const dataLivePoints = [];
+            for (let i = 10; i >= 0; i--) {
+                labelsLive.push(`${i}s lalu`);
+                dataLivePoints.push(Math.random() * 500 + 1500);
+            }
+
+            liveEnergyChartInstance = new Chart(ctxLive, {
+                type: 'line',
+                data: {
+                    labels: labelsLive,
+                    datasets: [{
+                        label: 'Daya Listrik',
+                        data: dataLivePoints,
+                        borderColor: '#f59e0b',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true,
+                        backgroundColor: 'rgba(245, 158, 11, 0.05)',
+                        pointRadius: 2,
+                        pointHoverRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 9 } } },
+                        y: { min: 1000, max: 4000, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { size: 9 } } }
+                    }
+                }
+            });
+
+            // 2. Energi Mingguan (Tab Energi)
+            const ctxWeekly = document.getElementById('weeklyEnergyChart').getContext('2d');
+            weeklyEnergyChartInstance = new Chart(ctxWeekly, {
+                type: 'bar',
+                data: {
+                    labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+                    datasets: [{
+                        label: 'Konsumsi (kWh)',
+                        data: [12.4, 14.1, 12.8, 11.2, 13.5, 15.6, 14.8],
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#64748b' } },
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' } }
+                    }
+                }
+            });
+
+            // 3. Distribusi Beban Perangkat (Tab Energi)
+            const ctxDevice = document.getElementById('deviceEnergyChart').getContext('2d');
+            deviceEnergyChartInstance = new Chart(ctxDevice, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Suhu (AC)', 'Lampu', 'Purifier', 'Lainnya'],
+                    datasets: [{
+                        data: [55, 25, 12, 8],
+                        backgroundColor: ['#3b82f6', '#f59e0b', '#10b981', '#6366f1'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#94a3b8', font: { size: 10 } }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        // Simulasi Telemetri Sensor & Beban IoT Secara Real-time
+        function runTelemetrySimulation() {
+            let baseLoad = 800; // Daya Siaga dasar (W)
+            if (state.ac.active) baseLoad += 1200; // AC mengonsumsi beban tinggi
+            if (state.lights.living.active) baseLoad += (state.lights.living.brightness * 2);
+            if (state.lights.bed.active) baseLoad += (state.lights.bed.brightness * 1.5);
+            if (state.purifier.active) baseLoad += 120;
+
+            const fluctuation = (Math.random() - 0.5) * 100;
+            const currentLoadW = Math.max(200, Math.floor(baseLoad + fluctuation));
+            const currentLoadKw = (currentLoadW / 1000).toFixed(2);
+
+            // Perbarui Elemen UI Beban Energi saat ini
+            document.getElementById('realtime-load').innerText = currentLoadKw;
+
+            // Masukkan data baru ke dalam grafik Live
+            if (liveEnergyChartInstance) {
+                liveEnergyChartInstance.data.datasets[0].data.shift();
+                liveEnergyChartInstance.data.datasets[0].data.push(currentLoadW);
+                liveEnergyChartInstance.update('none');
+            }
+
+            // Simulasi integrasi akumulasi energi total
+            state.telemetry.energyAcc += (currentLoadW / (1000 * 1200)); // Simulasi berjalan per 3 detik
+            document.getElementById('stat-energy').innerText = `${state.telemetry.energyAcc.toFixed(1)} kWh`;
+
+            // Fluktuasi Suhu & Kelembapan
+            const tempShift = (Math.random() - 0.5) * 0.1;
+            state.telemetry.avgTemp = +(state.telemetry.avgTemp + tempShift).toFixed(1);
+            document.getElementById('stat-temp').innerText = `${state.telemetry.avgTemp}°C`;
+
+            const humShift = Math.floor((Math.random() - 0.5) * 2);
+            state.telemetry.humidity = Math.max(40, Math.min(90, state.telemetry.humidity + humShift));
+            document.getElementById('stat-humidity').innerText = `${state.telemetry.humidity}%`;
+
+            // Perbarui jumlah total perangkat aktif saat ini
+            let activeCount = 0;
+            if (state.ac.active) activeCount++;
+            if (state.lights.living.active) activeCount++;
+            if (state.lights.bed.active) activeCount++;
+            if (state.purifier.active) activeCount++;
+            document.getElementById('stat-active-devices').innerText = `${activeCount} / 12`;
+        }
+
+        // SISTEM TOAST NOTIFICATION KUSTOM
+        function showToast(title, message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toastId = 'toast-' + Math.random().toString(36).substr(2, 9);
+
+            let accentColor = 'border-blue-500 text-blue-400 bg-slate-900/95';
+            let iconName = 'bell';
+            
+            if (type === 'success') {
+                accentColor = 'border-emerald-500 text-emerald-400 bg-slate-900/95 shadow-neon-green/10';
+                iconName = 'check-circle';
+            } else if (type === 'warning') {
+                accentColor = 'border-amber-500 text-amber-400 bg-slate-900/95 shadow-neon-yellow/10';
+                iconName = 'alert-triangle';
+            } else if (type === 'error') {
+                accentColor = 'border-red-500 text-red-400 bg-slate-900/95 shadow-neon-red/10';
+                iconName = 'x-circle';
+            }
+
+            const html = `
+                <div id="${toastId}" class="pointer-events-auto flex gap-3 p-4 rounded-xl border-l-4 ${accentColor} backdrop-blur-md shadow-lg transform translate-y-2 opacity-0 transition-all duration-300">
+                    <div class="mt-0.5"><i data-lucide="${iconName}" class="w-5 h-5"></i></div>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-white text-xs">${title}</h4>
+                        <p class="text-slate-300 text-[11px] mt-0.5">${message}</p>
+                    </div>
+                </div>
+            `;
+
+            container.insertAdjacentHTML('beforeend', html);
+            lucide.createIcons();
+
+            // Picu transisi masuk
+            setTimeout(() => {
+                const element = document.getElementById(toastId);
+                if (element) {
+                    element.classList.remove('translate-y-2', 'opacity-0');
+                    element.classList.add('translate-y-0', 'opacity-100');
+                }
+            }, 10);
+
+            // Hapus otomatis toast dalam 4 detik
+            setTimeout(() => {
+                const element = document.getElementById(toastId);
+                if (element) {
+                    element.classList.add('translate-y-2', 'opacity-0');
+                    setTimeout(() => element.remove(), 300);
+                }
+            }, 4000);
+        }
+
+        // SISTEM LOGGER AKTIVITAS
+        function addLog(category, description) {
+            const container = document.getElementById('log-container');
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
+            
+            let catColor = "text-blue-400 bg-blue-500/10";
+            if (category === "Kamera" || category === "Keamanan") catColor = "text-red-400 bg-red-500/10";
+            else if (category === "Otomatisasi") catColor = "text-indigo-400 bg-indigo-500/10";
+            else if (category === "Saklar") catColor = "text-amber-400 bg-amber-500/10";
+
+            const logItem = `
+                <div class="flex items-start justify-between p-2.5 rounded-xl bg-slate-950/40 border border-slate-800/80 hover:border-slate-800 transition-all text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${catColor}">${category}</span>
+                        <p class="text-slate-300">${description}</p>
+                    </div>
+                    <span class="text-[9px] text-slate-500 font-mono">${timeStr}</span>
+                </div>
+            `;
+            container.insertAdjacentHTML('afterbegin', logItem);
+        }
+
+        function clearLogs() {
+            document.getElementById('log-container').innerHTML = '';
+            showToast("Log Dibersihkan", "Riwayat aktivitas berhasil dikosongkan.", "info");
+        }
+
+        // EVENT HANDLER: AC LIVING ROOM
+        function handleAcToggle(checkbox) {
+            state.ac.active = checkbox.checked;
+            const icon = document.getElementById('icon-container-ac');
+            const subText = document.getElementById('sub-ac');
+            const slider = document.getElementById('ac-slider');
+            const roomStatusText = document.getElementById('room-status-living-ac');
+
+            if (state.ac.active) {
+                icon.className = "p-3 rounded-xl bg-blue-500 text-white shadow-neon-blue";
+                subText.innerText = `Status: Aktif (${state.ac.temp}°C)`;
+                slider.removeAttribute('disabled');
+                if (roomStatusText) {
+                    roomStatusText.innerText = "Aktif";
+                    roomStatusText.className = "text-blue-400 text-xs font-semibold";
+                }
+                showToast("AC Dinyalakan", `Air Conditioner disetel ke target suhu ${state.ac.temp}°C.`, "success");
+                addLog("Saklar", `Pendingin ruangan Ruang Tamu diaktifkan pada ${state.ac.temp}°C.`);
+            } else {
+                icon.className = "p-3 rounded-xl bg-slate-800 text-slate-400";
+                subText.innerText = "Status: Nonaktif";
+                slider.setAttribute('disabled', 'true');
+                if (roomStatusText) {
+                    roomStatusText.innerText = "Mati";
+                    roomStatusText.className = "text-slate-500 text-xs font-semibold";
+                }
+                showToast("AC Dimatikan", "AC Ruang Tamu berhasil dinonaktifkan.", "info");
+                addLog("Saklar", "AC Ruang Tamu dimatikan.");
+            }
+        }
+
+        function updateAcTemp(value) {
+            state.ac.temp = value;
+            document.getElementById('ac-temp-val').innerText = `${value}°C`;
+            document.getElementById('sub-ac').innerText = `Status: Aktif (${value}°C)`;
+            addLog("Pengaturan", `Suhu AC diubah ke ${value}°C.`);
+        }
+
+        // EVENT HANDLER: LAMPU UTAMA & REDUP (DIMMER)
+        function handleLightToggle(room, checkbox) {
+            const isActive = checkbox.checked;
+            state.lights[room].active = isActive;
+            
+            const icon = document.getElementById(`icon-container-light-${room}`);
+            const slider = document.getElementById(`light-${room}-slider`);
+            const subText = document.getElementById(`sub-light-${room}`);
+            
+            let roomLabelName = (room === 'living') ? 'Ruang Tamu' : 'Kamar Utama';
+            let roomUiStatus = (room === 'living') ? document.getElementById('room-status-living-light') : document.getElementById('room-status-bed-light');
+
+            if (isActive) {
+                icon.className = "p-3 rounded-xl bg-amber-500 text-white shadow-neon-yellow";
+                slider.removeAttribute('disabled');
+                subText.innerText = `Status: Menyala (${state.lights[room].brightness}%)`;
+                if (roomUiStatus) {
+                    roomUiStatus.innerText = "Aktif";
+                    roomUiStatus.className = "text-amber-400 text-xs font-semibold";
+                }
+                showToast("Lampu Menyala", `Lampu ${roomLabelName} dinyalakan dengan kecerahan ${state.lights[room].brightness}%.`, "success");
+                addLog("Saklar", `Lampu ${roomLabelName} menyala (${state.lights[room].brightness}%).`);
+            } else {
+                icon.className = "p-3 rounded-xl bg-slate-800 text-slate-400";
+                slider.setAttribute('disabled', 'true');
+                subText.innerText = "Status: Nonaktif";
+                if (roomUiStatus) {
+                    roomUiStatus.innerText = "Mati";
+                    roomUiStatus.className = "text-slate-500 text-xs font-semibold";
+                }
+                showToast("Lampu Padam", `Lampu ${roomLabelName} dimatikan.`, "info");
+                addLog("Saklar", `Lampu ${roomLabelName} dimatikan.`);
+            }
+        }
+
+        function updateLightBrightness(room, value) {
+            state.lights[room].brightness = value;
+            document.getElementById(`light-${room}-val`).innerText = `${value}%`;
+            document.getElementById(`sub-light-${room}`).innerText = `Status: Menyala (${value}%)`;
+            
+            let roomLabelName = (room === 'living') ? 'Ruang Tamu' : 'Kamar Utama';
+            addLog("Pengaturan", `Kecerahan Lampu ${roomLabelName} disesuaikan ke ${value}%.`);
+        }
+
+        function allLightsOff() {
+            ['living', 'bed'].forEach(room => {
+                const cb = document.getElementById(`toggle-light-${room}`);
+                if (cb && cb.checked) {
+                    cb.checked = false;
+                    handleLightToggle(room, cb);
+                }
+            });
+            showToast("Perintah Selesai", "Semua lampu ruangan telah dipadamkan.", "info");
+        }
+
+        // EVENT HANDLER: INTERAKTIF ROOM DEVICE DARI TAB RUANGAN
+        function toggleRoomDevice(room, type) {
+            if (room === 'living' && type === 'light') {
+                const cb = document.getElementById('toggle-light-living');
+                cb.checked = !cb.checked;
+                handleLightToggle('living', cb);
+            } else if (room === 'living' && type === 'ac') {
+                const cb = document.getElementById('toggle-ac');
+                cb.checked = !cb.checked;
+                handleAcToggle(cb);
+            } else if (room === 'bed' && type === 'light') {
+                const cb = document.getElementById('toggle-light-bed');
+                cb.checked = !cb.checked;
+                handleLightToggle('bed', cb);
+            } else if (room === 'purifier' && type === 'power') {
+                const cb = document.getElementById('toggle-purifier');
+                cb.checked = !cb.checked;
+                handlePurifierToggle(cb);
+            }
+        }
+
+        // EVENT HANDLER: AIR PURIFIER
+        function handlePurifierToggle(checkbox) {
+            state.purifier.active = checkbox.checked;
+            const icon = document.getElementById('icon-container-purifier');
+            const subLabel = document.getElementById('air-quality-label');
+            const roomPurifierStatus = document.getElementById('room-status-purifier');
+
+            if (state.purifier.active) {
+                icon.className = "p-3 rounded-xl bg-emerald-500 text-white shadow-neon-green";
+                subLabel.className = "px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 font-bold";
+                subLabel.innerText = "Sangat Baik (12 AQI)";
+                if (roomPurifierStatus) {
+                    roomPurifierStatus.innerText = "Aktif";
+                    roomPurifierStatus.className = "text-emerald-400 text-xs font-semibold";
+                }
+                showToast("HEPA Air Purifier Aktif", "Filter HEPA sedang menyaring udara kamar.", "success");
+                addLog("Saklar", "Pembersih udara diaktifkan.");
+            } else {
+                icon.className = "p-3 rounded-xl bg-slate-800 text-slate-400";
+                subLabel.className = "px-2.5 py-1 rounded bg-slate-800 text-slate-500 font-bold";
+                subLabel.innerText = "Tidak Berjalan";
+                if (roomPurifierStatus) {
+                    roomPurifierStatus.innerText = "Mati";
+                    roomPurifierStatus.className = "text-slate-500 text-xs font-semibold";
+                }
+                showToast("Air Purifier Mati", "Pembersihan sirkulasi udara dihentikan.", "warning");
+                addLog("Saklar", "Pembersih udara dinonaktifkan.");
+            }
+        }
+
+        // EVENT HANDLER: PORTAL KEAMANAN (SOLENOID LOCKS)
+        function toggleLock(doorId) {
+            state.locks[doorId] = !state.locks[doorId];
+            
+            const icon = document.getElementById(`lock-icon-${doorId}`);
+            const statusLabel = document.getElementById(`lock-status-${doorId}`);
+            
+            let name = "Gerbang Depan";
+            if (doorId === 'main') name = "Pintu Utama";
+            if (doorId === 'back') name = "Pintu Belakang";
+
+            if (state.locks[doorId]) {
+                icon.className = "bg-red-500/10 text-red-400 p-2.5 rounded-lg";
+                icon.innerHTML = `<i data-lucide="lock" class="w-5 h-5"></i>`;
+                statusLabel.innerText = "Terkunci";
+                statusLabel.className = "text-red-400 text-[10px]";
+                showToast("Sistem Terkunci", `Akses keamanan ${name} dikunci secara aman.`, "success");
+                addLog("Keamanan", `Pintu ${name} dikunci otomatis.`);
+            } else {
+                icon.className = "bg-emerald-500/10 text-emerald-400 p-2.5 rounded-lg";
+                icon.innerHTML = `<i data-lucide="unlock" class="w-5 h-5"></i>`;
+                statusLabel.innerText = "Terbuka";
+                statusLabel.className = "text-emerald-400 text-[10px]";
+                showToast("Akses Dibuka", `Kunci elektronik ${name} dibuka secara manual.`, "warning");
+                addLog("Keamanan", `Akses kunci ${name} dilepas.`);
+            }
+            lucide.createIcons();
+        }
+
+        function lockAllDoors() {
+            ['gate', 'main', 'back'].forEach(door => {
+                state.locks[door] = false;
+                toggleLock(door); // Kunci semua
+            });
+            showToast("Protokol Lockdown", "Seluruh perimeter luar rumah terkunci.", "success");
+        }
+
+        // GENERATOR RENDER FEED CCTV (CANVAS SIMULATOR)
+        let cctvCanvasCtx;
+        function initCCTVCanvas() {
+            const canvas = document.getElementById('cctvCanvas');
+            if (!canvas) return;
+            cctvCanvasCtx = canvas.getContext('2d');
+            
+            canvas.width = 640;
+            canvas.height = 360;
+
+            function render() {
+                drawCameraNoise();
+                requestAnimationFrame(render);
+            }
+            render();
+        }
+
+        function drawCameraNoise() {
+            const ctx = cctvCanvasCtx;
+            const w = 640;
+            const h = 360;
+            
+            ctx.fillStyle = "#090d16";
+            ctx.fillRect(0, 0, w, h);
+
+            // Pilar Struktur Garis Rumah Teras
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(120, 0);
+            ctx.lineTo(120, h);
+            ctx.stroke();
+
+            // Pagar Samping Minimalis
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 8; i++) {
+                ctx.beginPath();
+                ctx.moveTo(180 + (i * 35), 140);
+                ctx.lineTo(180 + (i * 35), h - 60);
+                ctx.stroke();
+            }
+
+            // Lantai Conblock halaman teras
+            ctx.fillStyle = "rgba(255, 255, 255, 0.01)";
+            ctx.beginPath();
+            ctx.moveTo(0, 250);
+            ctx.lineTo(w, 200);
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.fill();
+
+            // Desir Grain Noise Statis Kamera Analog
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                const noise = (Math.random() - 0.5) * 15;
+                data[i] = Math.max(0, Math.min(255, data[i] + noise));     
+                data[i+1] = Math.max(0, Math.min(255, data[i+1] + noise)); 
+                data[i+2] = Math.max(0, Math.min(255, data[i+2] + noise)); 
+            }
+            ctx.putImageData(imgData, 0, 0);
+
+            // Crosshair Tengah (Bidikan Target)
+            ctx.strokeStyle = "rgba(16, 185, 129, 0.3)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(w/2 - 20, h/2);
+            ctx.lineTo(w/2 + 20, h/2);
+            ctx.moveTo(w/2, h/2 - 20);
+            ctx.lineTo(w/2, h/2 + 20);
+            ctx.stroke();
+        }
+
+        function triggerMotionAlert() {
+            // Simulasi deteksi gerak lewat CCTV
+            const badge = document.getElementById('motion-detector-badge');
+            if (badge) {
+                badge.innerText = "MOTION: WARNING DETECTED";
+                badge.className = "bg-red-600 backdrop-blur px-2.5 py-1 rounded text-[10px] text-white font-mono shadow-neon-red";
+                
+                showToast("Keamanan: Pergerakan Terdeteksi", "Peringatan! Deteksi pergerakan aneh pada Teras Depan (CAM_01).", "warning");
+                addLog("Keamanan", "Peringatan gerakan terdeteksi pada kamera teras depan.");
+                
+                // Kembalikan ke mode standby dalam 6 detik
+                setTimeout(() => {
+                    badge.innerText = "MOTION: STANDBY";
+                    badge.className = "bg-black/60 backdrop-blur px-2.5 py-1 rounded text-[10px] text-emerald-400 font-mono transition-all";
+                }, 6000);
+            }
+        }
+
+        // OTOMATISASI PENJADWALAN MODAL & CREATOR
+        function addSchedule() {
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        function toggleSchedule(checkbox, ruleName) {
+            if (checkbox.checked) {
+                showToast("Otomatisasi Aktif", `Skenario '${ruleName}' kembali diaktifkan.`, "info");
+                addLog("Otomatisasi", `Skenario '${ruleName}' diaktifkan.`);
+            } else {
+                showToast("Otomatisasi Mati", `Skenario '${ruleName}' dinonaktifkan sementara.`, "warning");
+                addLog("Otomatisasi", `Skenario '${ruleName}' dinonaktifkan.`);
+            }
+        }
+
+        function submitSchedule() {
+            const name = document.getElementById('sched-name').value.trim() || "Skenario Kustom";
+            const time = document.getElementById('sched-time').value || "12:00";
+            const repeat = document.getElementById('sched-repeat').value;
+            const action = document.getElementById('sched-action').value;
+
+            const grid = document.getElementById('schedules-grid');
+            const newCard = `
+                <div class="bg-slate-900/40 border border-slate-800 p-5 rounded-2xl flex justify-between items-start hover:border-slate-700 transition-all duration-200">
+                    <div class="flex gap-4">
+                        <div class="bg-blue-500/10 text-blue-400 p-3 rounded-xl">
+                            <i data-lucide="clock" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-white text-lg">${name}</h3>
+                            <p class="text-xs text-slate-400 mb-2">${repeat} pukul ${time} WIB</p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <span class="text-[10px] bg-slate-850 text-slate-300 px-2 py-0.5 rounded border border-slate-800">${action}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" class="sr-only peer" checked onchange="toggleSchedule(this, '${name}')">
+                        <div class="w-11 h-6 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600 peer-checked:after:bg-white"></div>
+                    </label>
+                </div>
+            `;
+            grid.insertAdjacentHTML('beforeend', newCard);
+            lucide.createIcons();
+            
+            // Atur ulang formulir kustom
+            document.getElementById('sched-name').value = '';
+            
+            closeModal();
+            showToast("Jadwal Ditambahkan", `Aturan otomatis '${name}' berhasil didaftarkan.`, "success");
+            addLog("Otomatisasi", `Aturan baru '${name}' berhasil dibuat.`);
+        }
+    </script>
+</body>
+</html>
